@@ -14,7 +14,8 @@ export function distance(a,b){ const rad=Math.PI/180; const dlat=(b.lat-a.lat)*r
 export function safeUrl(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}}
 /** @param {any[]} places @param {{school:any,radius:number,query?:string,cats?:string[],status?:string,free?:boolean,date?:string,savedOnly?:boolean,saved?:string[],today?:string}} options */
 export function filterPlaces(places,{school,radius,query='',cats=[],status='',free=false,date='',savedOnly=false,saved=[],today=koreaToday()}){
- return places.map(p=>({...p,distance:distance(school,p)})).filter(p=>(savedOnly||!isExpired(p,today)) && (savedOnly||p.distance<=radius) && (!cats.length||cats.includes(p.category)) && (!query||`${p.name} ${p.address} ${p.description} ${p.tags?.join(' ')||''}`.toLowerCase().includes(query.toLowerCase())) && (!status||p.status===status) && (!free||p.price===0) && (!savedOnly||saved.includes(p.id)) && (!date||(!p.startDate||p.startDate<=date)&&(!p.endDate||p.endDate>=date))).sort((a,b)=>a.distance-b.distance);
+ const keyword=searchText(query);
+ return places.map(p=>({...p,distance:distance(school,p)})).filter(p=>(savedOnly||!isExpired(p,today)) && (savedOnly||(radius===0?isSeoulPlace(p):p.distance<=radius)) && (!cats.length||cats.includes(p.category)) && (!keyword||[p.name,p.address,p.description,...(p.tags||[])].some(value=>searchText(value).includes(keyword))) && (!status||p.status===status) && (!free||p.price===0) && (!savedOnly||saved.includes(p.id)) && (!date||(!p.startDate||p.startDate<=date)&&(!p.endDate||p.endDate>=date))).sort((a,b)=>a.distance-b.distance);
 }
 export function validatePlace(p){ return !!p && typeof p.id==='string' && typeof p.name==='string' && p.name.trim().length>0 && categories.some(c=>c.id===p.category) && Number.isFinite(p.lat)&&p.lat>=33&&p.lat<=39&&Number.isFinite(p.lng)&&p.lng>=124&&p.lng<=132 && Object.hasOwn(statuses,p.status) && (p.price===null||(Number.isFinite(p.price)&&p.price>=0)); }
 export function normalizeImport(data){
@@ -28,6 +29,11 @@ export function computeBudget(stops,people,transport,meal){ const known=stops.re
 export function mergeCatalog(existing,incoming,partial=false,source='seoul',retainIds=[]){const retained=new Set(retainIds);const protectedIds=new Set(existing.filter(p=>!(source==='seoul-culture'?p.sourceType==='seoul'&&p.id.startsWith('seoul-c-'):source==='seoul-reservation'?p.sourceType==='seoul'&&p.id.startsWith('seoul-r-'):p.sourceType===source)||p.history?.length).map(p=>p.id));const merged=new Map(existing.filter(p=>partial||protectedIds.has(p.id)||retained.has(p.id)).map(p=>[p.id,p]));for(const p of incoming){if(!protectedIds.has(p.id))merged.set(p.id,p);}return [...merged.values()];}
 export const districts=['강남구','강동구','강북구','강서구','관악구','광진구','구로구','금천구','노원구','도봉구','동대문구','동작구','마포구','서대문구','서초구','성동구','성북구','송파구','양천구','영등포구','용산구','은평구','종로구','중구','중랑구'];
 export function placeDistrict(p){if(p.tags?.includes('서울 밖')||/^(경기|인천)/.test(p.address||''))return '서울 밖';return [p.district,...(p.tags||[]),...(String(p.address||'').split(/[\s,>]+/))].find(v=>districts.includes(v))||'';}
+function searchText(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu,'');}
+function isSeoulPlace(place){
+ const district=placeDistrict(place);
+ return district!=='서울 밖'&&(district!==''||/^서울(?:특별시|시)?(?:\s|$)/.test(place.address||'')||place.sourceType==='seoul');
+}
 /** @param {any[]} places @param {any} options */
 export function filterDirectory(places,options){const rows=filterPlaces(places,{...options,radius:Infinity});return rows.filter(p=>(!options.district||placeDistrict(p)===options.district)&&(!options.source||p.sourceType===options.source)&&(!options.brand||(options.brand==='all'?p.tags?.includes('영화관')||!!p.cinema:p.cinema?.brand===options.brand))&&(!options.benefit||(p.cinema&&cinemaBenefitStatus(p.cinema,options.today)===options.benefit))).sort((a,b)=>options.sort==='distance'?a.distance-b.distance:options.sort==='updated'?String(b.verifiedAt||'').localeCompare(String(a.verifiedAt||''))||a.name.localeCompare(b.name,'ko'):a.name.localeCompare(b.name,'ko'));}
 
