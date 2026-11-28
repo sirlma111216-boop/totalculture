@@ -2,7 +2,7 @@ import {eshareRows,normalizeEshare} from '../../src/eshare.mjs';
 export async function onRequestGet({request,env,waitUntil}){
  if(!env.ESHARE_API_KEY)return Response.json({configured:false,places:[],message:'공유누리 체육시설 인증키가 필요합니다. Production 비밀값 ESHARE_API_KEY 등록 후 재배포하세요. 현재는 추가 연동 전입니다.'});
  const page=Number(new URL(request.url).searchParams.get('page')||1);
- if(!Number.isInteger(page)||page<1||page>100)return Response.json({message:'잘못된 페이지입니다.'},{status:400});
+ if(!Number.isSafeInteger(page)||page<1)return Response.json({message:'잘못된 페이지입니다.'},{status:400});
  const cache=caches.default,key=new Request(new URL('/api/shared-facilities?v=1&page='+page,request.url));
  const cached=await cache.match(key);if(cached)return cached;
  try{

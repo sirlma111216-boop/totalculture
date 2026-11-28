@@ -6,3 +6,5 @@ export function lifecyclePlace(p,day=koreaToday()){
  if(p.status==='closed'&&validDay(p.closureUntil)&&p.closureUntil<day)return {...p,status:'recheck'};
  return p;
 }
+
+export function pruneExpired(places,day=koreaToday(),retainedIds=[]){const retained=new Set(retainedIds);const next=places.filter(p=>!isExpired(p,day)||retained.has(p.id));return next.length===places.length?places:next;}

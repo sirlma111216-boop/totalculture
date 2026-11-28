@@ -9,7 +9,7 @@ import universities from '../data/universities.json' with {type:'json'};
 import cinemas from '../data/cinemas.json' with {type:'json'};
 import research from '../data/research.json' with {type:'json'};
 const mapping={art:'exhibition',science:'science',cinema:'performance',nature:'sports'};
-const curatedPlaces=research.venues.map(v=>({...v,status:v.status,category:mapping[v.category]||v.category,email:v.email||'',description:v.notes,notes:'',tags:[v.category==='science'?'과학 교육':v.category==='cinema'?'영화 관람':'학교 밖 활동','단체 조건 확인'],coordinateNote:'개략 위치 · 출입구는 공식 안내 확인',sourceType:'curated',history:[]}));
+const curatedPlaces=research.venues.map(v=>({...v,status:v.status,category:mapping[v.category]||v.category,email:v.email||'',description:v.notes,notes:'',tags:[v.category==='science'?'과학 교육':v.category==='cinema'?'영화 관람':'학교 밖 활동','단체 조건 확인',...(v.tags||[])],coordinateNote:'개략 위치 · 출입구는 공식 안내 확인',sourceType:'curated',history:[]}));
 for(const p of curatedPlaces){
  if(['history','craft','science','national-museum','cheonggye','citywall','life'].includes(p.id))p.tags.push('상설전시');
  if(['childrenpark','botanic'].includes(p.id))p.tags.push('공원','소풍','생태환경');
